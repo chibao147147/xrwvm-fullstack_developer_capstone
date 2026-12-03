@@ -1,3 +1,4 @@
+from .restapis import get_request, analyze_review_sentiments, post_review
 from .models import CarMake, CarModel
 from .populate import initiate
 # Uncomment the required imports before adding the code
@@ -84,3 +85,22 @@ def get_cars(request):
     if CarMake.objects.count() == 0: initiate()
     cars = [{"CarModel": c.name, "CarMake": c.car_make.name} for c in CarModel.objects.select_related("car_make")]
     return JsonResponse({"CarModels": cars})
+
+def get_dealerships(request, state="All"):
+    ep = "/fetchDealers" if state=="All" else f"/fetchDealers/{state}"
+    return JsonResponse({"status":200, "dealers":get_request(ep)})
+
+def get_dealer_details(request, dealer_id):
+    return JsonResponse({"status":200, "dealer":get_request(f"/fetchDealer/{dealer_id}")}) if dealer_id else JsonResponse({"status":400})
+
+def get_dealer_reviews(request, dealer_id):
+    revs = get_request(f"/fetchReviews/dealer/{dealer_id}") or []
+    for r in revs:
+        s = analyze_review_sentiments(r["review"])
+        r["sentiment"] = s["sentiment"] if s else "neutral"
+    return JsonResponse({"status":200, "reviews":revs})
+
+def add_review(request):
+    if request.user.is_anonymous: return JsonResponse({"status":403, "message":"Unauthorized"})
+    try: post_review(json.loads(request.body)); return JsonResponse({"status":200})
+    except: return JsonResponse({"status":401, "message":"Error in posting review"})
