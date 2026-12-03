@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dealership
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dealership
+  template:
+    metadata:
+      labels:
+        app: dealership
+    spec:
+      containers:
+      - name: dealership
+        image: us.icr.io/sn-labs-chibao147147/dealership:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8000
