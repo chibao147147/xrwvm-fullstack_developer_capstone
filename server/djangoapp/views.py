@@ -1,10 +1,12 @@
+from .models import CarMake, CarModel
+from .populate import initiate
 # Uncomment the required imports before adding the code
 
 # from django.shortcuts import render
 # from django.http import HttpResponseRedirect, HttpResponse
-# from django.contrib.auth.models import User
+from django.contrib.auth.models import User
 # from django.shortcuts import get_object_or_404, render, redirect
-# from django.contrib.auth import logout
+from django.contrib.auth import logout
 # from django.contrib import messages
 # from datetime import datetime
 
@@ -63,3 +65,22 @@ def login_user(request):
 # Create a `add_review` view to submit a review
 # def add_review(request):
 # ...
+
+def logout_request(request):
+    logout(request)
+    return JsonResponse({"userName": ""})
+
+@csrf_exempt
+def registration(request):
+    data = json.loads(request.body)
+    u, p, fn, ln, em = data["userName"], data["password"], data["firstName"], data["lastName"], data["email"]
+    if User.objects.filter(username=u).exists():
+        return JsonResponse({"userName": u, "error": "Already Registered"})
+    user = User.objects.create_user(username=u, first_name=fn, last_name=ln, password=p, email=em)
+    login(request, user)
+    return JsonResponse({"userName": u, "status": "Authenticated"})
+
+def get_cars(request):
+    if CarMake.objects.count() == 0: initiate()
+    cars = [{"CarModel": c.name, "CarMake": c.car_make.name} for c in CarModel.objects.select_related("car_make")]
+    return JsonResponse({"CarModels": cars})
